@@ -14,6 +14,9 @@ spec:
   # holds 111/2049/32767 on the host, so its rpcbind and mountd would fail to bind.
   strategy:
     type: Recreate
+    # Explicit null so server-side apply drops the defaulted rollingUpdate block, which the API
+    # rejects alongside type Recreate.
+    rollingUpdate: null
   selector:
     matchLabels:
       app: nfs-server
