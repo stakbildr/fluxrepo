@@ -255,19 +255,9 @@ spec:
   path: ./apps/kubevirt-images
 
 ---
-# 6. Storage & File Sharing
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: nfs-server
-  namespace: flux-system
-spec:
-  interval: 1h
-  prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-  path: ./apps/nfs-server
+# 6. Storage & File Sharing: none. The nfs-server app (a privileged hostNetwork pod driving the
+#    host's kernel nfsd, image erichough/nfs-server built 2020-02-07) was removed on 2026-12-04:
+#    nothing used it (media reaches Jellyfin/arr via a hostPath PV; file access is SFTP over SSH).
 
 ---
 # 7. Monitoring
