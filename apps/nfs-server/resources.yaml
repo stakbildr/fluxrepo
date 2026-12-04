@@ -10,6 +10,10 @@ metadata:
   namespace: nfs-server
 spec:
   replicas: 1
+  # hostNetwork singleton: a rolling update would start the new pod while the old one still
+  # holds 111/2049/32767 on the host, so its rpcbind and mountd would fail to bind.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: nfs-server
@@ -26,9 +30,12 @@ spec:
         image: erichough/nfs-server
         securityContext:
           privileged: true
+        # Tailnet only (owner, 2026-12-04: "NFS should be on the tailnet only"). Ripnix's LAN guard
+        # (k3s.nix, ripnix-lan-guard) already drops LAN traffic to these ports; this limits the
+        # export itself to Tailscale's 100.64.0.0/10 range as well.
         env:
         - name: NFS_EXPORT_0
-          value: "/exports/Plex *(rw,sync,no_subtree_check,insecure,no_root_squash,fsid=1)"
+          value: "/exports/Plex 100.64.0.0/10(rw,sync,no_subtree_check,insecure,no_root_squash,fsid=1)"
         volumeMounts:
         - name: plex-data
           mountPath: /exports/Plex
@@ -39,7 +46,7 @@ spec:
             /sbin/rpcbind -w
             
             # Create exports file
-            echo "/exports/Plex *(rw,sync,no_subtree_check,insecure,no_root_squash,fsid=1)" > /etc/exports
+            echo "/exports/Plex 100.64.0.0/10(rw,sync,no_subtree_check,insecure,no_root_squash,fsid=1)" > /etc/exports
             
             # Start mountd
             /usr/sbin/rpc.mountd --port 32767 --nfs-version 4.2
